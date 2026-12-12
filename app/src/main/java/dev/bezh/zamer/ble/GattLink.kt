@@ -88,9 +88,6 @@ class GattLink(private val context: Context) : AuthLink {
             Uuids.UPNP -> upnp.trySend(value)
             Uuids.AVDTP -> avdtp.trySend(value)
             Uuids.DATA_NOTIFY -> sessionFrames.trySend(value)
-            // Diagnostics: FEAA frames are tagged "feaa" so they show up in the on-screen log.
-            UUID.fromString("0000feaa-0000-1000-8000-00805f9b34fb") ->
-                sessionFrames.trySend(byteArrayOf(0xFE.toByte(), 0xAA.toByte()) + value)
         }
     }
 
@@ -112,9 +109,6 @@ class GattLink(private val context: Context) : AuthLink {
             enableNotifications(upnpChar ?: throw IOException("Missing auth characteristic"))
             enableNotifications(avdtpChar ?: throw IOException("Missing data characteristic"))
             enableNotifications(data ?: throw IOException("Missing measurement characteristic"))
-            // Diagnostics: also listen on FEAA if the meter has it.
-            dataService?.getCharacteristic(UUID.fromString("0000feaa-0000-1000-8000-00805f9b34fb"))
-                ?.let { runCatching { enableNotifications(it) } }
         } catch (e: TimeoutCancellationException) {
             close()
             throw IOException("Connection timed out")

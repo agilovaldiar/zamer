@@ -45,6 +45,12 @@ sealed interface DeviceFrame {
     companion object {
         fun parse(p: ByteArray): DeviceFrame {
             val header = Header.of(p)
+            // Xiaomi meter (XJIANG): a distance report is msg, 03, 00, 04, then attribute 04 00 and millimetres.
+            if (header != null && p.size == 8 && p[2].toInt() == 0 && p[3].toInt() == 4 &&
+                p[4].toInt() == DeviceAttr.DISTANCE_TYPE && p[5].toInt() == DeviceAttr.DISTANCE_ID
+            ) {
+                return Report(header, attributes(p, 4))
+            }
             if (header == null || p.size < 4 || header.fromApp || p[3].toInt() and 0xFF != METHOD_REPORT) return Other(p)
             return if (header.isSingleFrame) Report(header, attributes(p, 4)) else MultiFrameReport(header)
         }

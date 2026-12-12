@@ -1,11 +1,6 @@
 package dev.bezh.zamer.ble
 
 import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.os.Handler
-import android.os.Looper
-import android.widget.Toast
 import android.content.Context
 import android.util.Log
 import android.content.pm.PackageManager
@@ -160,10 +155,7 @@ class RangefinderRepository(
                 val current = Session(link, keys).also { session = it }
                 _state.value = LinkState.Connected
                 failures = 0
-                debug("CONNECTED")
                 for (frame in link.sessionFrames) {
-                    val plain = keys.plain(frame)
-                    debug(if (plain != null) "OK ${plain.hex()}" else "RAW ${frame.hex()}")
                     when (val decrypted = keys.decrypt(frame)) {
                         is DeviceFrame.Report -> {
                             current.ack(decrypted.header)
@@ -190,20 +182,6 @@ class RangefinderRepository(
             delay(minOf(500L * (failures + 1), 5_000L))
         }
     }
-
-    private val debugLog = StringBuilder()
-
-    /** Diagnostics: show each frame and keep the whole log in the clipboard. */
-    private fun debug(line: String) {
-        Handler(Looper.getMainLooper()).post {
-            debugLog.appendLine(line)
-            context.getSystemService(ClipboardManager::class.java)
-                ?.setPrimaryClip(ClipData.newPlainText("zamer", debugLog.toString()))
-            Toast.makeText(context, line, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun ByteArray.hex() = joinToString(" ") { "%02x".format(it.toInt() and 0xFF) }
 
     private suspend fun onReport(report: DeviceFrame.Report) {
         report.valueOf(DeviceAttr.DISTANCE_TYPE, DeviceAttr.DISTANCE_ID)?.let {
