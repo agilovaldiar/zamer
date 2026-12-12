@@ -35,6 +35,13 @@ class SessionKeys(
     val devIv: ByteArray,
     val appIv: ByteArray,
 ) {
+    /** Diagnostics: the decrypted bytes, or null if the frame cannot be decrypted. */
+    fun plain(frame: ByteArray): ByteArray? {
+        if (frame.size < 7) return null
+        val counter = (frame[0].toInt() and 0xFF) or ((frame[1].toInt() and 0xFF) shl 8)
+        return MiCrypto.ccmDecrypt(devKey, nonce(devIv, counter), frame.copyOfRange(2, frame.size))
+    }
+
     fun decrypt(frame: ByteArray): DeviceFrame? {
         if (frame.size < 7) return null
         val counter = (frame[0].toInt() and 0xFF) or ((frame[1].toInt() and 0xFF) shl 8)
