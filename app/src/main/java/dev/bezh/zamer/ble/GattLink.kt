@@ -147,12 +147,18 @@ class GattLink(private val context: Context) : AuthLink {
     private suspend fun enableNotifications(c: BluetoothGattCharacteristic) {
         val g = gatt ?: throw IOException("Not connected")
         g.setCharacteristicNotification(c, true)
+        // Some meters indicate on FEA8 instead of notifying.
+        val enable = if (c.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) {
+            BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+        } else {
+            BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
+        }
         val cccd = c.getDescriptor(Uuids.CCCD) ?: throw IOException("Notifications unsupported")
         val status = operation {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS
+                g.writeDescriptor(cccd, enable) == BluetoothStatusCodes.SUCCESS
             } else {
-                cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                cccd.value = enable
                 g.writeDescriptor(cccd)
             }
         }
@@ -164,11 +170,17 @@ class GattLink(private val context: Context) : AuthLink {
     private suspend fun write(c: BluetoothGattCharacteristic?, data: ByteArray) {
         val g = gatt ?: throw IOException("Not connected")
         c ?: throw IOException("Not connected")
+        // Some meters accept only acknowledged writes on FEA7.
+        val type = if (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) {
+            BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+        } else {
+            BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+        }
         val status = operation {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                g.writeCharacteristic(c, data, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE) == BluetoothStatusCodes.SUCCESS
+                g.writeCharacteristic(c, data, type) == BluetoothStatusCodes.SUCCESS
             } else {
-                c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                c.writeType = type
                 c.value = data
                 g.writeCharacteristic(c)
             }

@@ -54,6 +54,7 @@ class RangefinderScanner(private val context: Context) {
         val name = record.deviceName ?: cachedName(device) ?: ""
         val xiaomi = record.getServiceData(ParcelUuid(Uuids.XIAOMI_SERVICE))
         val isRangefinder = name.startsWith(NAME_PREFIX, ignoreCase = true) ||
+            name.startsWith("XJIANG", ignoreCase = true) ||
             (xiaomi != null && xiaomi.size >= 4 && productId(xiaomi) in KNOWN_PRODUCT_IDS)
         if (!isRangefinder) return null
         return FoundDevice(device.address, name.ifEmpty { "HOTO rangefinder" }, rssi, device)
